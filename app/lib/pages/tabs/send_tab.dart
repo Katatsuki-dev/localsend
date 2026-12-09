@@ -1,5 +1,6 @@
 import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/config/glass.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/send_mode.dart';
@@ -22,6 +23,7 @@ import 'package:localsend_app/widget/custom_icon_button.dart';
 import 'package:localsend_app/widget/dialogs/add_file_dialog.dart';
 import 'package:localsend_app/widget/dialogs/send_mode_help_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/glass/glass_surface.dart';
 import 'package:localsend_app/widget/list_tile/device_list_tile.dart';
 import 'package:localsend_app/widget/list_tile/device_placeholder_list_tile.dart';
 import 'package:localsend_app/widget/opacity_slideshow.dart';
@@ -57,30 +59,40 @@ class SendTab extends StatelessWidget {
             const SizedBox(height: 20),
             if (vm.selectedFiles.isEmpty) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: _horizontalPadding),
-                child: Text(
-                  t.sendTab.selection.title,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              ResponsiveWrapView(
-                outerHorizontalPadding: 15,
-                outerVerticalPadding: 10,
-                childPadding: 10,
-                minChildWidth: buttonWidth,
-                children: pickerOptions.map((option) {
-                  return BigButton(
-                    icon: option.icon,
-                    label: option.label,
-                    filled: false,
-                    onTap: () async => ref.global.dispatchAsync(
-                      PickFileAction(
-                        option: option,
-                        context: context,
+                padding: const EdgeInsets.fromLTRB(_horizontalPadding, 4, _horizontalPadding, 14),
+                child: GlassSurface(
+                  radius: Glass.rPanel,
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t.sendTab.selection.title,
+                        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: Glass.ink),
                       ),
-                    ),
-                  );
-                }).toList(),
+                      const SizedBox(height: 12),
+                      ResponsiveWrapView(
+                        outerHorizontalPadding: 0,
+                        outerVerticalPadding: 0,
+                        childPadding: 10,
+                        minChildWidth: buttonWidth,
+                        children: pickerOptions.map((option) {
+                          return BigButton(
+                            icon: option.icon,
+                            label: option.label,
+                            filled: false,
+                            onTap: () async => ref.global.dispatchAsync(
+                              PickFileAction(
+                                option: option,
+                                context: context,
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ] else ...[
               Card(
