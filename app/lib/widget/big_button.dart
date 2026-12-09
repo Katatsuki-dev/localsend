@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
-import 'package:localsend_app/config/theme.dart';
+import 'package:localsend_app/config/glass.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 
+/// The "pick files / photo / text" buttons.
+///
+/// Deliberately *not* a [BackdropFilter]: a send screen can show half a dozen of
+/// these at once, and one blurred pane per button is how a 60 fps list dies.
+/// They read as glass through a translucent fill and a hairline rim instead.
 class BigButton extends StatelessWidget {
   static const double desktopWidth = 100.0;
   static const double mobileWidth = 90.0;
@@ -22,32 +27,37 @@ class BigButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
     final sizingInformation = SizingInformation(MediaQuery.sizeOf(context).width);
     final buttonWidth = width ?? (sizingInformation.isDesktop ? desktopWidth : mobileWidth);
+    final radius = BorderRadius.circular(16);
+    final foreground = filled ? Colors.white : Glass.ink;
+
     return SizedBox(
       width: buttonWidth,
-      height: 65.0,
-      child: ElevatedButton(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: filled ? colorScheme.primary : colorScheme.secondaryContainerIfDark,
-          foregroundColor: filled ? colorScheme.onPrimary : colorScheme.onSecondaryContainerIfDark,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.only(left: 2, right: 2, top: 10, bottom: 8),
-        ),
-        onPressed: onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.max,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Icon(icon),
-            FittedBox(
-              alignment: Alignment.bottomCenter,
-              child: Text(label, maxLines: 1),
+      height: 64,
+      child: Material(
+        color: filled ? Glass.aurora : const Color(0x12FFFFFF),
+        borderRadius: radius,
+        child: InkWell(
+          borderRadius: radius,
+          onTap: onTap,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(color: filled ? Colors.transparent : Glass.edgeSide, width: 1),
             ),
-          ],
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Icon(icon, size: 21, color: foreground),
+                FittedBox(
+                  alignment: Alignment.bottomCenter,
+                  child: Text(label, maxLines: 1, style: TextStyle(fontSize: 12, color: foreground, height: 1.1)),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
