@@ -123,7 +123,7 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
                           gradient: LinearGradient(
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
-                            colors: [Color(0x14FFFFFF), Color(0x03FFFFFF), Color(0x00000000)],
+                            colors: [Color(0x1CFFFFFF), Color(0x05FFFFFF), Color(0x00000000)],
                             stops: [0, 0.55, 1],
                           ),
                         ),
@@ -240,7 +240,7 @@ class _GlassEdgePainter extends CustomPainter {
       rrect,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.25
+        ..strokeWidth = 1.4
         ..shader = rimShader,
     );
 
@@ -254,7 +254,7 @@ class _GlassEdgePainter extends CustomPainter {
     );
 
     // Dispersion: two sub-pixel copies of the rim, one cyan, one purple.
-    final dispersion = active ? 0.34 : 0.22;
+    final dispersion = active ? 0.4 : 0.26;
     canvas.save();
     canvas.translate(0.85, 0);
     canvas.drawRRect(
