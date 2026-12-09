@@ -12,6 +12,7 @@ import 'package:localsend_app/pages/tabs/send_tab.dart';
 import 'package:localsend_app/pages/tabs/settings_tab.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/util/native/cross_file_converters.dart';
+import 'package:localsend_app/widget/glass/glass_bottom_bar.dart';
 import 'package:localsend_app/widget/responsive_builder.dart';
 import 'package:localsend_app/widget/tv_focus_ring.dart';
 import 'package:refena_flutter/refena_flutter.dart';
@@ -175,12 +176,15 @@ class _HomePageState extends State<HomePage> with Refena {
                 ),
               ],
             ),
+            // Glass, not Material: `NavigationBar` paints its own opaque
+            // surface, which is why the three tabs stayed a grey slab while the
+            // rest of the screen was glass. See `widget/glass/glass_bottom_bar.dart`.
             bottomNavigationBar: sizingInformation.isMobile
-                ? NavigationBar(
+                ? GlassBottomBar(
                     selectedIndex: vm.currentTab.index,
-                    onDestinationSelected: (index) => vm.changeTab(HomeTab.values[index]),
-                    destinations: HomeTab.values.map((tab) {
-                      return NavigationDestination(icon: Icon(tab.icon), label: tab.label);
+                    onSelected: (index) => vm.changeTab(HomeTab.values[index]),
+                    items: HomeTab.values.map((tab) {
+                      return GlassBottomBarItem(icon: tab.icon, label: tab.label);
                     }).toList(),
                   )
                 : null,
