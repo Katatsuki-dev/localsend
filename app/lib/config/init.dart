@@ -197,8 +197,10 @@ Future<RefenaContainer> preInit(List<String> args) async {
     }),
   );
 
-  await container.redux(parentIsolateProvider).dispatchAsync(IsolateSetupAction());
-
+  // IsolateSetupAction is NOT dispatched here: it spawns three isolates, each of
+  // which boots its own Rust library, and awaiting it delayed the first frame by
+  // that whole time. It runs in [postInit] instead, right before the server that
+  // needs it. The provider above only builds the controller state, which is cheap.
   return container;
 }
 
@@ -228,6 +230,14 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
         await context.pushBottomSheet(() => const LocalNetworkDialog());
       }
     }
+  }
+
+  // Spawn the child isolates now that the UI is on screen; the server below
+  // dispatches into the http-server isolate, so the order matters.
+  try {
+    await ref.redux(parentIsolateProvider).dispatchAsync(IsolateSetupAction());
+  } catch (e) {
+    _logger.warning('Starting isolates failed: $e');
   }
 
   try {
