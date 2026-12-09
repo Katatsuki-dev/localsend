@@ -36,7 +36,7 @@ class BigButton extends StatelessWidget {
       width: buttonWidth,
       height: 64,
       child: Material(
-        color: filled ? Glass.aurora : const Color(0x12FFFFFF),
+        color: filled ? Glass.aurora : const Color(0x1AFFFFFF),
         borderRadius: radius,
         child: InkWell(
           borderRadius: radius,
