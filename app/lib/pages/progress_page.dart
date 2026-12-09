@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:typed_data';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/config/glass.dart';
 import 'package:localsend_app/config/theme.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
@@ -21,6 +21,7 @@ import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/glass/glass_progress_ring.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -467,23 +468,50 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text(
-                            status.getLabel(
-                              remainingTime: _remainingTime ?? '-',
-                            ),
-                            style: const TextStyle(fontSize: 20),
-                          ),
-                          const SizedBox(height: 5),
-                          TweenAnimationBuilder(
-                            tween: Tween<double>(begin: 0, end: _totalBytes == 0 ? 0 : currBytes / _totalBytes),
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOut,
-                            builder: (context, value, child) {
-                              return CustomProgressBar(
-                                progress: value,
-                                borderRadius: 5,
-                              );
-                            },
+                          Row(
+                            children: [
+                              TweenAnimationBuilder<double>(
+                                tween: Tween<double>(begin: 0, end: _totalBytes == 0 ? 0 : currBytes / _totalBytes),
+                                duration: Glass.base,
+                                curve: Curves.easeOutCubic,
+                                builder: (context, value, child) {
+                                  return GlassProgressRing(
+                                    progress: value,
+                                    size: 62,
+                                    stroke: 5,
+                                    center: Text(
+                                      '${(value * 100).toStringAsFixed(0)}%',
+                                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: Glass.ink),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(width: 16),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      status.getLabel(
+                                        remainingTime: _remainingTime ?? '-',
+                                      ),
+                                      style: const TextStyle(fontSize: 16, color: Glass.ink),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    ClipRRect(
+                                      borderRadius: BorderRadius.circular(4),
+                                      child: LinearProgressIndicator(
+                                        value: _totalBytes == 0 ? 0 : currBytes / _totalBytes,
+                                        minHeight: 4,
+                                        backgroundColor: const Color(0x1AFFFFFF),
+                                        color: Glass.auroraAlt,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                           AnimatedCrossFade(
                             crossFadeState: _advanced ? CrossFadeState.showSecond : CrossFadeState.showFirst,
