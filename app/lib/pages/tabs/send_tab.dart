@@ -62,6 +62,8 @@ class SendTab extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(_horizontalPadding, 4, _horizontalPadding, 14),
                 child: GlassSurface(
                   radius: Glass.rPanel,
+                  // The one large lens on a static screen: safe for the full pipeline.
+                  highQuality: true,
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 10),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

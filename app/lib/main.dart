@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:localsend_app/config/glass.dart';
 import 'package:localsend_app/config/init.dart';
 import 'package:localsend_app/config/init_error.dart';
@@ -33,6 +34,11 @@ Future<void> main(List<String> args) async {
   // `#05060A` (see android/app/src/main/res/.../launch_background.xml), so the
   // hand-off is invisible; this root widget is replaced by the real app below.
   WidgetsFlutterBinding.ensureInitialized();
+  // Registers the liquid-glass shader assets before the first pane is built.
+  // On Android the library deliberately skips eager shader preloading (Impeller
+  // compiles lazily and eager preload stalls frames on some GLES drivers), so
+  // this returns quickly and does not delay the splash below.
+  await LiquidGlassWidgets.initialize();
   runApp(const _BootSplash());
 
   final RefenaContainer container;
@@ -47,11 +53,17 @@ Future<void> main(List<String> args) async {
   }
 
   runApp(
-    RefenaScope.withContainer(
-      container: container,
-      child: SDTFScope(
-        child: TranslationProvider(
-          child: const LocalSendApp(),
+    // One global glass theme for the whole app. Pinned to dark: the stage in
+    // config/glass.dart is always dark, and the library resolves its light/dark
+    // optics from the Material theme, which this widget sits above.
+    LiquidGlassWidgets.wrap(
+      theme: const GlassThemeData.ios26(brightness: Brightness.dark),
+      child: RefenaScope.withContainer(
+        container: container,
+        child: SDTFScope(
+          child: TranslationProvider(
+            child: const LocalSendApp(),
+          ),
         ),
       ),
     ),

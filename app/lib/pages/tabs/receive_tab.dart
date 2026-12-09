@@ -98,6 +98,8 @@ class _ReceiveTabState extends State<ReceiveTab> {
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             child: GlassSurface(
                               radius: Glass.rPanel,
+                              // The one large lens on a static screen: safe for the full pipeline.
+                              highQuality: true,
                               active: serverState != null,
                               padding: const EdgeInsets.fromLTRB(26, 18, 26, 16),
                               child: Column(

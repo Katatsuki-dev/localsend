@@ -1,23 +1,29 @@
-import 'dart:async';
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
+import 'package:liquid_glass_widgets/liquid_glass_widgets.dart';
 import 'package:localsend_app/config/glass.dart';
 
 /// A liquid-glass pane.
 ///
-/// Four layers, painted back to front — this is the whole trick:
-/// 1. the pane body: a blurred, slightly oversaturated copy of whatever is
-///    behind it, tinted just enough to lift it off the stage;
-/// 2. a top-down sheen inside the pane (the "lens pooling light" look);
-/// 3. a specular band that drifts across the pane while [active] — moving light
-///    is what makes glass read as liquid rather than frosted plastic;
-/// 4. the rim: a bright top-left edge, a thin dark inner line for thickness, and
-///    two half-pixel purple/cyan copies for a hint of dispersion.
+/// The optics are **not** ours any more. Everything visible here — the
+/// refraction of whatever sits behind the pane, the fresnel rim, the specular
+/// highlight, the chromatic dispersion and the frost budget — comes from
+/// [`liquid_glass_widgets`](https://pub.dev/packages/liquid_glass_widgets)
+/// (v1.27.0, MIT), a pure-Dart + Impeller fragment-shader reimplementation of
+/// Apple's iOS 26/27 `glassEffect`.
 ///
-/// Cost control: exactly one [BackdropFilter] per pane. Pass [enableBlur] false
-/// while a long list is scrolling and the pane degrades to a plain tint instead
-/// of dropping frames.
+/// What this file still owns is only the app's *vocabulary*: the token names
+/// from `config/glass.dart` (radius, tint, blur, active) and the press
+/// feedback. The widget tree is one [GlassContainer] in own-layer mode so it
+/// can be dropped anywhere — inside a `ListView`, inside a `Stack`, over the
+/// stage — without needing an ancestor glass layer.
+///
+/// Why this replaced the hand-written version: the previous implementation
+/// stacked a [BackdropFilter] blur, a gradient sheen, a moving white band and a
+/// hand-painted rim. That is *frosted plastic* — a blur of the backdrop with
+/// light painted on top. Real liquid glass displaces the backdrop along the
+/// lens normal, so the pixels behind the pane visibly bend near the edges and
+/// the pane picks up the colour of what it sits on. That displacement is what
+/// the eye reads as "liquid", and it needs a shader, not a blur.
 class GlassSurface extends StatefulWidget {
   const GlassSurface({
     super.key,
@@ -30,65 +36,56 @@ class GlassSurface extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.enableBlur = true,
+    this.highQuality = false,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry padding;
 
-  /// When true the specular band keeps moving (transfer running, scanning).
-  /// When false it parks at a fixed angle — a still pane with a still highlight.
+  /// When true the pane is "live": stronger tint, thicker lens and visible
+  /// dispersion. Used while a transfer is running or a server is up.
   final bool active;
 
+  /// Legacy blur token. The library's frost is calibrated in its own units, so
+  /// this is scaled down into the range the preset was tuned for. Passing 0
+  /// gives the thinnest frost the shader allows.
   final double blur;
+
   final Color? tint;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+
+  /// False degrades the pane to a flat tint with no shader at all — the escape
+  /// hatch for low-memory situations.
   final bool enableBlur;
+
+  /// True for a pane that is the visual centre of a static screen (no
+  /// scrolling parent). Enables the full multi-pass preview pipeline with
+  /// texture capture and chromatic aberration. Leave false inside lists: the
+  /// single-pass path is 5–10× cheaper and safe while scrolling.
+  final bool highQuality;
 
   @override
   State<GlassSurface> createState() => _GlassSurfaceState();
 }
 
-class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderStateMixin {
-  late final AnimationController _sweep = AnimationController(vsync: this, duration: Glass.sweep);
+class _GlassSurfaceState extends State<GlassSurface> {
   bool _pressed = false;
 
-  @override
-  void initState() {
-    super.initState();
-    _syncSweep();
-  }
-
-  @override
-  void didUpdateWidget(covariant GlassSurface oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.active != widget.active) {
-      _syncSweep();
+  GlassQuality get _quality {
+    if (!widget.enableBlur) {
+      return GlassQuality.minimal;
     }
-  }
-
-  void _syncSweep() {
-    if (widget.active) {
-      if (!_sweep.isAnimating) {
-        unawaited(_sweep.repeat());
-      }
-    } else {
-      _sweep.stop();
-      _sweep.value = 0.42; // a parked highlight reads as "glass at rest"
-    }
-  }
-
-  @override
-  void dispose() {
-    _sweep.dispose();
-    super.dispose();
+    // Premium captures the backdrop texture and is documented as unsafe inside
+    // scrollables, so it is opt-in per call site rather than tied to `active`.
+    return widget.highQuality ? GlassQuality.premium : GlassQuality.standard;
   }
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(widget.radius);
     final tint = widget.tint ?? (widget.active ? Glass.tintActive : Glass.tint);
+    final frost = (widget.blur / 4).clamp(3.0, 10.0).toDouble();
 
     return AnimatedScale(
       scale: _pressed ? 0.986 : 1,
@@ -101,182 +98,30 @@ class _GlassSurfaceState extends State<GlassSurface> with SingleTickerProviderSt
         onTapCancel: widget.onTap == null ? null : () => setState(() => _pressed = false),
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth.isFinite ? constraints.maxWidth : 360.0;
-            return Stack(
-              children: [
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ClipRRect(
-                      borderRadius: borderRadius,
-                      child: _pane(tint),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ClipRRect(
-                      borderRadius: borderRadius,
-                      child: const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [Color(0x1CFFFFFF), Color(0x05FFFFFF), Color(0x00000000)],
-                            stops: [0, 0.55, 1],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: ClipRRect(
-                      borderRadius: borderRadius,
-                      child: _specularLayer(width),
-                    ),
-                  ),
-                ),
-                Padding(padding: widget.padding, child: widget.child),
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: CustomPaint(
-                      painter: _GlassEdgePainter(radius: widget.radius, active: widget.active),
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
+        child: GlassContainer(
+          useOwnLayer: true,
+          quality: _quality,
+          shape: LiquidRoundedSuperellipse(borderRadius: widget.radius),
+          padding: widget.padding,
+          clipBehavior: Clip.antiAlias,
+          settings: LiquidGlassSettings(
+            glassColor: tint,
+            // Lens thickness: how far the rim bends the backdrop.
+            thickness: widget.active ? 26 : 20,
+            blur: frost,
+            // 1.0 = no bending, 1.33 = water, 1.52 = window glass. Stay under
+            // real glass: on a dark stage a high index pulls the aurora into
+            // the rim and the pane reads as a dirty smudge.
+            refractiveIndex: widget.active ? 1.42 : 1.32,
+            saturation: 1.6,
+            lightIntensity: 0.62,
+            fresnelStrength: 1.15,
+            chromaticAberration: widget.active ? 0.014 : 0.008,
+            specularSharpness: GlassSpecularSharpness.medium,
+          ),
+          child: widget.child,
         ),
       ),
     );
   }
-
-  Widget _pane(Color tint) {
-    if (!widget.enableBlur) {
-      return ColoredBox(color: tint);
-    }
-    final filter = ui.ImageFilter.compose(
-      // Blur first, then lift the saturation: blurred colours lose life, and
-      // saturated glass is what makes the pane look like a lens.
-      outer: ui.ColorFilter.matrix(_saturate(1.4)),
-      inner: ui.ImageFilter.blur(sigmaX: widget.blur, sigmaY: widget.blur, tileMode: TileMode.mirror),
-    );
-    return BackdropFilter(
-      filter: filter,
-      child: ColoredBox(color: tint),
-    );
-  }
-
-  Widget _specularLayer(double width) {
-    return AnimatedBuilder(
-      animation: _sweep,
-      builder: (context, _) {
-        final dx = (_sweep.value * 2 - 1) * width * 1.25;
-        return Stack(
-          children: [
-            Positioned.fill(
-              child: Transform.translate(
-                offset: Offset(dx, 0),
-                child: Transform.rotate(
-                  angle: -0.55,
-                  child: FractionallySizedBox(
-                    widthFactor: 0.55,
-                    heightFactor: 2.4,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [Colors.transparent, Glass.specular, Colors.transparent],
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// Row-major 5x4 saturation matrix (luma weights, Rec.709).
-List<double> _saturate(double s) {
-  const lr = 0.2126, lg = 0.7152, lb = 0.0722;
-  final ir = (1 - s) * lr, ig = (1 - s) * lg, ib = (1 - s) * lb;
-  return [
-    ir + s, ig, ib, 0, 0, //
-    ir, ig + s, ib, 0, 0, //
-    ir, ig, ib + s, 0, 0, //
-    0, 0, 0, 1, 0, //
-  ];
-}
-
-class _GlassEdgePainter extends CustomPainter {
-  const _GlassEdgePainter({required this.radius, required this.active});
-
-  final double radius;
-  final bool active;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rect = Offset.zero & size;
-    final rrect = RRect.fromRectAndRadius(rect.deflate(0.7), Radius.circular(radius));
-
-    // Bright rim: strongest at the top-left, fading along the sides.
-    final rimShader = LinearGradient(
-      begin: Alignment.topLeft,
-      end: Alignment.bottomRight,
-      colors: [Glass.edgeTop, Glass.edgeSide, Glass.edgeLow],
-      stops: const [0, 0.45, 1],
-    ).createShader(rect);
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.4
-        ..shader = rimShader,
-    );
-
-    // Thin dark line just inside the rim: gives the pane a thickness.
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(rect.deflate(2), Radius.circular(radius - 1.2)),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.8
-        ..color = Glass.innerLine,
-    );
-
-    // Dispersion: two sub-pixel copies of the rim, one cyan, one purple.
-    final dispersion = active ? 0.4 : 0.26;
-    canvas.save();
-    canvas.translate(0.85, 0);
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9
-        ..color = Glass.auroraAlt.withValues(alpha: dispersion),
-    );
-    canvas.restore();
-    canvas.save();
-    canvas.translate(-0.85, 0);
-    canvas.drawRRect(
-      rrect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 0.9
-        ..color = Glass.aurora.withValues(alpha: dispersion),
-    );
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _GlassEdgePainter oldDelegate) => oldDelegate.active != active || oldDelegate.radius != radius;
 }
