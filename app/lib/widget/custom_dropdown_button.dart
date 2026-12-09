@@ -29,6 +29,16 @@ class CustomDropdownButton<T> extends StatelessWidget {
         child: DropdownButton<T>(
           value: value,
           isExpanded: expanded,
+          // The menu needs its own plate. `DropdownButton` paints its menu with
+          // `widget.dropdownColor ?? Theme.of(context).canvasColor`, and the
+          // glass theme sets `canvasColor` to `Colors.transparent` so the aurora
+          // stage shows through every Material surface (`config/theme.dart`).
+          // Unset, the menu therefore draws its rows straight on top of the
+          // settings list behind it: two labels land on the same pixels and the
+          // options look stacked/misaligned. Pin an opaque plate here instead of
+          // restoring `canvasColor` globally, so every other transparent surface
+          // (scaffolds, dialogs over the stage) stays as designed.
+          dropdownColor: Theme.of(context).colorScheme.surfaceContainerHighest,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           underline: Container(),
           borderRadius: borderRadius,
