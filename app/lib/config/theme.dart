@@ -51,13 +51,17 @@ ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness 
     useMaterial3: true,
     // same density on all platforms so desktop matches mobile (defaults to compact on desktop)
     visualDensity: VisualDensity.standard,
-    scaffoldBackgroundColor: Glass.stage,
+    // Transparent, because the whole app is now painted on one [GlassBackdrop]
+    // (see LocalSendApp in main.dart). An opaque scaffold would hide the stage on
+    // every pushed page — which is exactly why the progress / settings / receive
+    // screens looked flat next to the home screen.
+    scaffoldBackgroundColor: Colors.transparent,
     canvasColor: Colors.transparent,
     // Secondary cards (file selection, progress footer, receive info box) get a
     // tinted rim instead of a blur: one blurred pane per screen is the budget,
     // and the important ones already use GlassSurface.
     cardTheme: const CardThemeData(
-      color: Color(0x0FFFFFFF),
+      color: Color(0x14FFFFFF),
       surfaceTintColor: Colors.transparent,
       shadowColor: Colors.transparent,
       elevation: 0,
