@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:localsend_app/config/glass.dart';
 import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/model/persistence/color_mode.dart';
 import 'package:localsend_app/provider/device_info_provider.dart';
@@ -11,22 +12,17 @@ import 'package:yaru/yaru.dart' as yaru;
 final _borderRadius = BorderRadius.circular(5);
 
 ThemeData getTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors, {required bool isTv}) {
-  final theme = colorMode == ColorMode.yaru ? _getYaruTheme(brightness) : _getLocalSendTheme(colorMode, customColor, brightness, dynamicColors);
+  // Liquid glass only exists on a dark stage: a blurred pane over white turns
+  // into a grey box. The brightness parameter is kept so callers do not change,
+  // but the effective brightness is pinned dark.
+  final theme = colorMode == ColorMode.yaru
+      ? _getYaruTheme(Brightness.dark)
+      : _getLocalSendTheme(colorMode, customColor, Brightness.dark, dynamicColors);
   return isTv ? _withFocusRing(theme) : theme;
 }
 
 ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
   final colorScheme = _determineColorScheme(colorMode, customColor, brightness, dynamicColors);
-
-  final lightInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
-
-  final darkInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
 
   // https://github.com/localsend/localsend/issues/52
   final String? fontFamily;
@@ -55,31 +51,102 @@ ThemeData _getLocalSendTheme(ColorMode colorMode, Color customColor, Brightness 
     useMaterial3: true,
     // same density on all platforms so desktop matches mobile (defaults to compact on desktop)
     visualDensity: VisualDensity.standard,
-    navigationBarTheme: colorScheme.brightness == Brightness.dark
-        ? NavigationBarThemeData(
-            iconTheme: WidgetStateProperty.all(const IconThemeData(color: Colors.white)),
-          )
-        : null,
+    scaffoldBackgroundColor: Glass.stage,
+    canvasColor: Colors.transparent,
+    // Secondary cards (file selection, progress footer, receive info box) get a
+    // tinted rim instead of a blur: one blurred pane per screen is the budget,
+    // and the important ones already use GlassSurface.
+    cardTheme: const CardThemeData(
+      color: Color(0x0FFFFFFF),
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.transparent,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(Glass.rCard)),
+        side: BorderSide(color: Glass.edgeSide, width: 1),
+      ),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      foregroundColor: Glass.ink,
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: const Color(0x0FFFFFFF),
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: const Color(0x1FFFFFFF),
+      elevation: 0,
+      iconTheme: WidgetStateProperty.all(const IconThemeData(color: Colors.white)),
+      labelTextStyle: WidgetStateProperty.all(const TextStyle(color: Glass.inkMuted, fontSize: 12)),
+    ),
+    dialogTheme: const DialogThemeData(
+      backgroundColor: Color(0xFF12161F),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Glass.rPanel))),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: Color(0xFF10141C),
+      modalBackgroundColor: Color(0xFF10141C),
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(Glass.rPanel))),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      backgroundColor: Color(0xFF1B2130),
+      contentTextStyle: TextStyle(color: Glass.ink),
+      behavior: SnackBarBehavior.floating,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Glass.rChip))),
+    ),
+    dividerTheme: const DividerThemeData(color: Color(0x17FFFFFF), thickness: 1, space: 1),
+    iconTheme: const IconThemeData(color: Glass.ink),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(color: Glass.aurora, linearMinHeight: 6),
+    textSelectionTheme: TextSelectionThemeData(
+      cursorColor: Glass.aurora,
+      selectionColor: Glass.aurora.withValues(alpha: 0.28),
+      selectionHandleColor: Glass.aurora,
+    ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colorScheme.secondaryContainer,
-      border: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      focusedBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      enabledBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
+      fillColor: const Color(0x0FFFFFFF),
+      border: _glassInputBorder(Glass.edgeSide),
+      focusedBorder: _glassInputBorder(Glass.aurora.withValues(alpha: 0.7)),
+      enabledBorder: _glassInputBorder(Glass.edgeSide),
+      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        foregroundColor: colorScheme.brightness == Brightness.dark ? Colors.white : null,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        backgroundColor: Glass.aurora,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(Glass.rChip))),
       ),
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        foregroundColor: Glass.ink,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        shape: const StadiumBorder(),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: Glass.ink,
+        side: const BorderSide(color: Glass.edgeSide),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        shape: const StadiumBorder(),
       ),
     ),
     fontFamily: fontFamily,
+  );
+}
+
+OutlineInputBorder _glassInputBorder(Color side) {
+  return OutlineInputBorder(
+    borderSide: BorderSide(color: side),
+    borderRadius: const BorderRadius.all(Radius.circular(Glass.rChip)),
   );
 }
 
@@ -125,7 +192,7 @@ extension ThemeDataExt on ThemeData {
 
 extension ColorSchemeExt on ColorScheme {
   Color get warning {
-    return Colors.orange;
+    return Glass.warn;
   }
 
   Color? get secondaryContainerIfDark {
@@ -167,40 +234,36 @@ ThemeData _withFocusRing(ThemeData theme) {
 }
 
 ColorScheme _determineColorScheme(ColorMode mode, Color customColor, Brightness brightness, DynamicColors? dynamicColors) {
-  final defaultColorScheme = ColorScheme.fromSeed(
-    seedColor: Colors.teal,
-    brightness: brightness,
-  );
+  final glassScheme = Glass.darkScheme;
 
   final colorScheme = switch (mode) {
-    ColorMode.system => brightness == Brightness.light ? dynamicColors?.light : dynamicColors?.dark,
-    ColorMode.localsend => null,
-    ColorMode.oled => (dynamicColors?.dark ?? defaultColorScheme).copyWith(
-      surface: Colors.black,
+    // Wallpaper colours are kept, but re-anchored on the glass stage: the
+    // palette may come from the wallpaper, the stage never does.
+    ColorMode.system => (dynamicColors?.dark ?? glassScheme).copyWith(
+      surface: glassScheme.surface,
+      surfaceTint: Colors.transparent,
+      onSurface: Glass.ink,
     ),
+    ColorMode.localsend => glassScheme,
+    ColorMode.oled => glassScheme.copyWith(surface: Colors.black),
     ColorMode.yaru => throw 'Should reach here',
-    ColorMode.custom => ColorScheme.fromSeed(
-      seedColor: customColor,
-      brightness: brightness,
-    ),
+    ColorMode.custom =>
+      ColorScheme.fromSeed(
+        seedColor: customColor,
+        brightness: Brightness.dark,
+      ).copyWith(
+        surface: glassScheme.surface,
+        surfaceTint: Colors.transparent,
+        onSurface: Glass.ink,
+      ),
   };
 
-  return colorScheme ?? defaultColorScheme;
+  return colorScheme;
 }
 
 ThemeData _getYaruTheme(Brightness brightness) {
   final baseTheme = brightness == Brightness.light ? yaru.yaruLight : yaru.yaruDark;
   final colorScheme = baseTheme.colorScheme;
-
-  final lightInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
-
-  final darkInputBorder = OutlineInputBorder(
-    borderSide: BorderSide(color: colorScheme.secondaryContainer),
-    borderRadius: _borderRadius,
-  );
 
   InputDecorationThemeData;
 
@@ -214,11 +277,11 @@ ThemeData _getYaruTheme(Brightness brightness) {
         : null,
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: colorScheme.secondaryContainer,
-      border: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      focusedBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      enabledBorder: colorScheme.brightness == Brightness.light ? lightInputBorder : darkInputBorder,
-      contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 10),
+      fillColor: const Color(0x0FFFFFFF),
+      border: _glassInputBorder(Glass.edgeSide),
+      focusedBorder: _glassInputBorder(Glass.aurora.withValues(alpha: 0.7)),
+      enabledBorder: _glassInputBorder(Glass.edgeSide),
+      contentPadding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
