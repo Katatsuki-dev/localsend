@@ -69,7 +69,13 @@ android {
         release {
             // 本地自编译：release 密钥库没配置（文件不存在或为空）时退回 debug 签名
             def kpf = rootProject.file('key.properties')
-            signingConfig (kpf.exists() && kpf.length() > 0 && new Properties().with { p -> kpf.withInputStream { p.load(it) }; p.getProperty('storeFile') }) ? signingConfigs.release : signingConfigs.debug
+            def hasReleaseKey = false
+            if (kpf.exists() && kpf.length() > 0) {
+                def props = new Properties()
+                kpf.withInputStream { props.load(it) }
+                hasReleaseKey = props.getProperty('storeFile') != null
+            }
+            signingConfig = hasReleaseKey ? signingConfigs.release : signingConfigs.debug
         }
         debug {
             applicationIdSuffix ".debug"
