@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The glass stage. Same value as Glass.stage in app/lib/config/glass.dart, so
+         the hand-off from the OS window to the first Flutter frame has no colour jump. -->
+    <color name="stage_dark">#05060A</color>
+</resources>
