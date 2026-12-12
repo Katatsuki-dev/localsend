@@ -20,17 +20,17 @@ abstract final class Glass {
   // ---------------------------------------------------------------- panes
   /// Pane body. Kept very low: the blur does the work, the tint only lifts the
   /// pane off the stage.
-  static const Color tint = Color(0x1AFFFFFF);
-  static const Color tintActive = Color(0x26FFFFFF);
+  static const Color tint = Color(0x14FFFFFF);
+  static const Color tintActive = Color(0x1FFFFFFF);
   static const Color tintDeep = Color(0x0AFFFFFF);
 
   /// The bright rim. Top-left is strongest — that is what reads as "glass"
   /// rather than "translucent box".
   static const Color edgeTop = Color(0xE6FFFFFF);
-  static const Color edgeSide = Color(0x4DFFFFFF);
-  static const Color edgeLow = Color(0x22FFFFFF);
+  static const Color edgeSide = Color(0x38FFFFFF);
+  static const Color edgeLow = Color(0x14FFFFFF);
   static const Color innerLine = Color(0x40000000);
-  static const Color specular = Color(0x26FFFFFF);
+  static const Color specular = Color(0x16FFFFFF);
 
   // ---------------------------------------------------------------- ink
   static const Color ink = Color(0xFFE9EDF5);

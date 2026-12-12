@@ -28,16 +28,14 @@ class GlassProgressRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final value = (progress ?? 0).clamp(0.0, 1.0);
+    final painter = _RingPainter(value, stroke, indeterminate: progress == null);
     final child = SizedBox.square(
       dimension: size,
       child: Stack(
         alignment: Alignment.center,
         children: [
-          CustomPaint(
-            size: Size.square(size),
-            painter: _RingPainter(value, stroke, indeterminate: progress == null),
-          ),
-          ?center,
+          CustomPaint(size: Size.square(size), painter: painter),
+          if (center != null) center!,
         ],
       ),
     );
@@ -54,11 +52,8 @@ class GlassProgressRing extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              CustomPaint(
-                size: Size.square(size),
-                painter: _RingPainter(v, stroke, indeterminate: progress == null),
-              ),
-              ?center,
+              CustomPaint(size: Size.square(size), painter: _RingPainter(v, stroke, indeterminate: progress == null)),
+              if (center != null) center!,
             ],
           ),
         );
@@ -76,6 +71,7 @@ class _RingPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
     final center = size.center(Offset.zero);
     final radius = (size.shortestSide - stroke) / 2;
 

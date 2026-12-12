@@ -86,7 +86,8 @@ class DeviceListTile extends StatelessWidget {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      if (device.ip == null) const _Chip(label: 'WebRTC') else _Chip(label: device.https ? 'HTTPS' : 'HTTP'),
+                      _Chip(label: device.https ? 'HTTPS' : 'HTTP'),
+                      if (device.ip == null) const _Chip(label: 'WebRTC'),
                       if (device.deviceModel != null) _Chip(label: device.deviceModel!),
                     ],
                   ),
