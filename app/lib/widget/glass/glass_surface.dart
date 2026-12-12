@@ -29,6 +29,7 @@ class GlassSurface extends StatefulWidget {
     this.onTap,
     this.onLongPress,
     this.enableBlur = true,
+    this.highQuality = true,
   });
 
   final Widget child;
@@ -44,6 +45,10 @@ class GlassSurface extends StatefulWidget {
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
   final bool enableBlur;
+
+  /// 云端页面会传这个参数（send_tab / receive_tab 都传 true）。
+  /// 语义：高画质模式下允许更贵的模糊与色散；关掉时退化为更省的绘制。
+  final bool highQuality;
 
   @override
   State<GlassSurface> createState() => _GlassSurfaceState();
